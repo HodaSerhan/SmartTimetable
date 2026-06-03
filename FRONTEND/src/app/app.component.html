@@ -1,0 +1,104 @@
+<div class="header">
+  <div>
+    <h1>📅 SmartTimetable</h1>
+    <span>Constraint-Based Scheduling System — Atid Yarka College</span>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center">
+    <button class="tab-btn" [class.active]="activeTab==='timetable'" (click)="activeTab='timetable'">🗓 Timetable</button>
+    <button class="tab-btn" [class.active]="activeTab==='history'"   (click)="activeTab='history'">📋 History</button>
+    <span style="font-size:12px;opacity:0.7">By Omri Sarhan</span>
+  </div>
+</div>
+
+<!-- TIMETABLE TAB -->
+<ng-container *ngIf="activeTab==='timetable'">
+
+  <div class="controls">
+    <label>Day:</label>
+    <select [(ngModel)]="selectedDay" (change)="onDayChange()">
+      <option *ngFor="let d of days" [value]="d.value">{{ d.label }}</option>
+    </select>
+    <label>Date:</label>
+    <input type="date" [(ngModel)]="selectedDate" (change)="loadAbsences()" />
+    <button class="btn btn-primary" (click)="generate()" [disabled]="generating">
+      <span *ngIf="!generating">⚡ Generate</span>
+      <span *ngIf="generating">Generating...</span>
+    </button>
+    <button class="btn btn-success" (click)="sendEmails()" [disabled]="sending || !hasGenerated">
+      <span *ngIf="!sending">📧 Send to Teachers</span>
+      <span *ngIf="sending">Sending...</span>
+    </button>
+  </div>
+
+  <div *ngIf="message" class="msg" [ngClass]="'msg-' + message.type">{{ message.text }}</div>
+
+  <div class="absence-section">
+    <h3>⚠️ Absent Teachers for {{ selectedDate }}</h3>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select [(ngModel)]="selectedAbsentTeacherId" style="border:1px solid #ccc;border-radius:6px;padding:6px 10px;font-size:13px">
+        <option [ngValue]="null">— Select teacher —</option>
+        <option *ngFor="let t of teachers" [value]="t.id">{{ t.name }}</option>
+      </select>
+      <button class="btn btn-danger" style="padding:6px 14px;font-size:13px" (click)="addAbsence()">Add Absence</button>
+    </div>
+    <div class="absence-chips" *ngIf="absences.length > 0">
+      <div class="chip" *ngFor="let t of absences">
+        {{ t.name }}<button (click)="removeAbsence(t)">×</button>
+      </div>
+    </div>
+    <div *ngIf="absences.length===0" style="font-size:13px;color:#999;margin-top:8px">No absences recorded for this date.</div>
+  </div>
+
+  <div *ngIf="summary" style="display:flex;gap:16px;padding:0 32px;margin-bottom:12px;flex-wrap:wrap">
+    <div style="background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 20px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:#2e7d32">{{ summary.normal }}</div>
+      <div style="font-size:12px;color:#555">Regular</div>
+    </div>
+    <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:10px 20px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:#f57f17">{{ summary.substituted }}</div>
+      <div style="font-size:12px;color:#555">Substituted</div>
+    </div>
+    <div style="background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:10px 20px;text-align:center">
+      <div style="font-size:22px;font-weight:700;color:#c62828">{{ summary.cancelled }}</div>
+      <div style="font-size:12px;color:#555">Cancelled</div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#e8f5e9;border:1px solid #a5d6a7"></div><span>Regular lesson</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fff8e1;border:1px solid #ffe082"></div><span>Substitution</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ffebee;border:1px solid #ef9a9a"></div><span>Cancelled</span></div>
+  </div>
+
+  <div class="timetable-container">
+    <div class="timetable-title">{{ days[selectedDay].label }} — {{ selectedDate }}</div>
+    <div *ngIf="loading" class="loading"><div class="spinner"></div>Loading timetable...</div>
+    <table *ngIf="!loading && classes.length>0" class="timetable-table">
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th *ngFor="let cls of classes">{{ cls }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let period of periods">
+          <td class="period-cell">{{ period }}</td>
+          <td *ngFor="let cls of classes" [ngClass]="getCellClass(getCell(period,cls))">
+            <ng-container *ngIf="getCell(period,cls) as cell; else emptyCell">
+              <div class="slot-subject">{{ cell.subject_name }}</div>
+              <div class="slot-teacher">{{ cell.teacher_name || '—' }}</div>
+              <span *ngIf="cell.is_substitution" class="slot-badge badge-sub">SUB</span>
+              <span *ngIf="cell.is_cancelled" class="slot-badge badge-cancelled">CANCELLED</span>
+            </ng-container>
+            <ng-template #emptyCell><span class="slot-empty">—</span></ng-template>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div *ngIf="!loading && classes.length===0" class="msg msg-info">No timetable found for this day.</div>
+  </div>
+
+</ng-container>
+
+<!-- HISTORY TAB -->
+<app-history *ngIf="activeTab==='history'"></app-history>

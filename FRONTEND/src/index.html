@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartTimetable</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    /* ─── Header ─── */
+    .header {
+      background: linear-gradient(135deg, #1565c0, #0d47a1);
+      color: white;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .header h1 { font-size: 22px; font-weight: 600; letter-spacing: 0.5px; }
+    .header span { font-size: 13px; opacity: 0.8; }
+
+    /* ─── Controls Bar ─── */
+    .controls {
+      background: white;
+      padding: 16px 32px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #e0e0e0;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .controls label { font-size: 13px; color: #666; font-weight: 500; }
+    .controls select, .controls input[type="date"] {
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .controls select:focus, .controls input:focus { border-color: #1565c0; }
+
+    .btn {
+      padding: 8px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .2s, transform .1s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #1565c0; color: white; }
+    .btn-primary:hover { background: #0d47a1; }
+    .btn-success { background: #2e7d32; color: white; }
+    .btn-success:hover { background: #1b5e20; }
+    .btn-danger { background: #c62828; color: white; }
+    .btn-danger:hover { background: #b71c1c; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ─── Absence Section ─── */
+    .absence-section {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      border-radius: 8px;
+      margin: 20px 32px;
+      padding: 16px;
+    }
+    .absence-section h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: #e65100; }
+    .absence-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      background: #fff3e0;
+      border: 1px solid #ffb300;
+      border-radius: 16px;
+      padding: 4px 12px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #c62828;
+      font-size: 16px;
+      line-height: 1;
+      padding: 0;
+    }
+
+    /* ─── Timetable ─── */
+    .timetable-container {
+      padding: 20px 32px;
+      overflow-x: auto;
+    }
+    .timetable-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: #1565c0;
+    }
+    .timetable-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 700px;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .timetable-table th {
+      background: #1565c0;
+      color: white;
+      padding: 10px 14px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .timetable-table td {
+      padding: 8px 12px;
+      border: 1px solid #e8eaf6;
+      text-align: center;
+      font-size: 13px;
+      vertical-align: middle;
+    }
+    .timetable-table tr:hover td { background: #f3f4ff; }
+    .period-cell {
+      background: #e8eaf6;
+      font-weight: 600;
+      color: #3f51b5;
+      width: 60px;
+    }
+
+    /* slot status colors */
+    .slot-normal { background: #f1f8e9; }
+    .slot-sub { background: #fff8e1; }
+    .slot-cancelled { background: #ffebee; color: #b71c1c; text-decoration: line-through; opacity: 0.7; }
+    .slot-empty { color: #ccc; }
+
+    .slot-subject { font-weight: 600; font-size: 12px; }
+    .slot-teacher { color: #555; font-size: 11px; margin-top: 2px; }
+    .slot-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .badge-sub { background: #fff9c4; color: #f57f17; border: 1px solid #ffcc02; }
+    .badge-cancelled { background: #ffcdd2; color: #b71c1c; }
+
+    /* ─── Status Messages ─── */
+    .msg {
+      padding: 12px 20px;
+      border-radius: 8px;
+      margin: 12px 32px;
+      font-size: 14px;
+    }
+    .msg-info { background: #e3f2fd; color: #0d47a1; border: 1px solid #90caf9; }
+    .msg-success { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
+    .msg-error { background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; }
+
+    .loading { text-align: center; padding: 40px; color: #999; font-size: 15px; }
+    .spinner {
+      width: 32px; height: 32px; margin: 0 auto 12px;
+      border: 3px solid #e0e0e0;
+      border-top-color: #1565c0;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .legend {
+      display: flex; gap: 16px; flex-wrap: wrap;
+      margin: 0 32px 20px;
+      font-size: 12px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot {
+      width: 12px; height: 12px;
+      border-radius: 3px;
+    }
+    .tab-btn {
+      padding: 7px 18px;
+      border: 2px solid rgba(255,255,255,0.5);
+      border-radius: 6px;
+      background: transparent;
+      color: white;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .tab-btn:hover { background: rgba(255,255,255,0.15); }
+    .tab-btn.active { background: white; color: #1565c0; border-color: white; }
+  </style>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>
